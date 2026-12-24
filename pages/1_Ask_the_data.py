@@ -1,4 +1,4 @@
-"""Ask a question in plain English: the AI writes SQL, DuckDB runs it on our data."""
+﻿"""Ask a question in plain English: the AI writes SQL, DuckDB runs it on our data."""
 import json
 import os
 import urllib.request
@@ -15,7 +15,7 @@ customer (id), city (Bengaluru, Mumbai, Gurugram, Hyderabad), store_id, week (1-
 launched in week 9, so 'since launch' means week >= 9), hour (0-23 IST; night means hour < 4),
 experiment_group ('control' or 'free_delivery'), gmv (Rs), refund (Rs refunded for this order),
 margin (Rs per order after rider, packaging and night store cost), on_time (boolean).
-AOV is avg(gmv). Net GMV is sum(gmv - refund). Use since launch unless asked otherwise.
+Margin means per order: use avg(margin) unless a total is asked. AOV is avg(gmv). Net GMV is sum(gmv - refund). Use since launch unless asked otherwise.
 If the table cannot answer the question, reply: SELECT 'This data cannot answer that' AS note"""
 
 @st.cache_data

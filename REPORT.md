@@ -265,3 +265,6 @@ WITH g AS (
 CREATE VIEW s AS SELECT o.*, CASE  WHEN (("hour"(o.created_at) < 4)) THEN ('night') ELSE 'day' END AS period, COALESCE(r.refund, 0) AS refund, ((0.22 * (o.gmv - o.discount)) + o.delivery_fee) AS revenue, c.rider_cost_per_order AS rider_cost FROM ((orders AS o INNER JOIN rider AS c ON ((c."hour" = "hour"(o.created_at)))) LEFT JOIN (SELECT "replace"(order_id, '-R', '') AS order_id, (-(sum(gmv))) AS refund FROM refunds GROUP BY 1) AS r USING (order_id)) WHERE (o.created_at >= CAST('2026-09-28' AS TIMESTAMP));
 CREATE VIEW store_cost AS SELECT city, ((count_star() * 2300.0) * (SELECT (date_diff('day', CAST('2026-09-28' AS DATE), CAST(max(created_at) AS DATE)) + 1) FROM s)) AS night_cost FROM stores WHERE night_enabled GROUP BY city;
 ```
+
+## Bonus
+Day ordering and the 4-week forecast: [BONUS.md](BONUS.md)

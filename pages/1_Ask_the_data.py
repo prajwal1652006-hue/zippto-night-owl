@@ -1,6 +1,8 @@
-﻿"""Ask a question in plain English: the AI writes SQL, DuckDB runs it on our data."""
+"""Ask a question in plain English: the AI writes SQL, DuckDB runs it on our data."""
 import json
 import os
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -31,8 +33,16 @@ def write_sql(question):
         f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent",
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": os.environ["GEMINI_API_KEY"]})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        parts = json.load(response)["candidates"][0]["content"]["parts"]
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                parts = json.load(response)["candidates"][0]["content"]["parts"]
+            break
+        except urllib.error.HTTPError as error:
+            # Retry only temporary errors (busy server or per-minute limit).
+            if error.code not in (429, 500, 503) or attempt == 2:
+                raise
+            time.sleep(2 * (attempt + 1))
     text = "".join(p.get("text", "") for p in parts)
     return text.replace("```sql", "").replace("```", "").strip()
 

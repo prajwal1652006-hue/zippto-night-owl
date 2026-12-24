@@ -1,11 +1,11 @@
-"""Zippto Night Owl dashboard:  py -m streamlit run app.py"""
+﻿"""Zippto Night Owl dashboard:  py -m streamlit run app.py"""
 from pathlib import Path
 import pandas as pd
 import streamlit as st
 
 st.set_page_config(page_title="Zippto Night Owl", layout="wide")
 
-@st.cache_data
+@st.cache_resource
 def load():
     return pd.read_parquet(Path(__file__).parent / "dashboard_data" / "orders.parquet")
 

@@ -1,4 +1,4 @@
-"""Ask a question in plain English: the AI writes SQL, DuckDB runs it on our data."""
+﻿"""Ask a question in plain English: the AI writes SQL, DuckDB runs it on our data."""
 import json
 import os
 import time
@@ -20,7 +20,7 @@ margin (Rs per order after rider, packaging and night store cost), on_time (bool
 Margin means per order: use avg(margin) unless a total is asked. AOV is avg(gmv). Net GMV is sum(gmv - refund). Use since launch unless asked otherwise.
 If the table cannot answer the question, reply: SELECT 'This data cannot answer that' AS note"""
 
-@st.cache_data
+@st.cache_resource
 def load():
     path = Path(__file__).parents[1] / "dashboard_data" / "orders.parquet"
     return pd.read_parquet(path).rename(columns={"group": "experiment_group"})

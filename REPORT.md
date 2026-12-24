@@ -1,6 +1,6 @@
-# Zippto Night Owl: report
+﻿# Zippto Night Owl: report
 
-Live dashboard: https://zippto-night-owl.onrender.com
+Live dashboard: https://zippto-night-owl-yp8xwyswbmatzphfxnmhwu.streamlit.app/
 Code: [clean.py](clean.py), [analyze.py](analyze.py), [experiment.py](experiment.py). Answers with SQL: [answers.md](answers.md)
 
 ## CFO memo
@@ -100,6 +100,17 @@ A second script using only Python's standard library, also written by Claude, re
 **Where AI was wrong**
 - Codex's script was not run when written. It missed five city spellings and the cancelled status, and its checks stopped both.
 - Claude pinned pyarrow 27.0.0, which conflicts with Streamlit 1.69.0. The Render build failed until it was changed to 26.0.1.
+
+## Later additions
+
+**Dashboard:** a headline result, a chart of night margin by city, and a weekly chart comparing free delivery with control.
+
+**Ask the data:** Gemini turns a question into SQL and DuckDB runs it on the cleaned data. Only a single SELECT is allowed, with no file or internet access. Claude wrote the code.
+
+**What went wrong and was fixed**
+- The chat first ranked cities by total margin instead of margin per order, and named Gurugram instead of Hyderabad. I added a rule to its instructions.
+- Gemini sometimes returned 503 (busy), so an automatic retry was added.
+- Render showed 502 errors (cause not confirmed), so the dashboard moved to Streamlit Community Cloud.
 
 ## Appendix: answer queries
 
@@ -268,3 +279,4 @@ CREATE VIEW store_cost AS SELECT city, ((count_star() * 2300.0) * (SELECT (date_
 
 ## Bonus
 Day ordering and the 4-week forecast: [BONUS.md](BONUS.md)
+

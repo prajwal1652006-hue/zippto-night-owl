@@ -1,3 +1,5 @@
 streamlit==1.69.0
 pandas==3.0.6
 pyarrow==26.0.1
+
+duckdb==2.0.1

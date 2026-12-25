@@ -8,7 +8,7 @@ st.header("Do night users also order more in the day?")
 st.info("No clear difference. Ordering at night did not come with noticeably more day orders.")
 st.dataframe(pd.DataFrame({"Group": ["Night users", "Other users"], "Customers": [8968, 33032],
                            "Day orders before launch": [3.454, 3.399],
-                           "Day orders after launch": [3.439, 3.437]}), hide_index=True)
+                           "Day orders after launch": [3.439, 3.437]}), hide_index=True, width="content")
 st.caption("Day orders per customer, 8 weeks before and after launch. Difference in change: -0.053 "
            "(95% CI -0.114 to +0.008). This does not prove cause, because users chose to order at night.")
 

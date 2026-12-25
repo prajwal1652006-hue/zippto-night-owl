@@ -20,7 +20,14 @@ margin (Rs per order after rider, packaging and night store cost), on_time (bool
 Margin means per order: use avg(margin) unless a total is asked. AOV is avg(gmv). Net GMV is sum(gmv - refund). Use since launch unless asked otherwise.
 Table data_quality(step, row_count) records the cleaning: use it for questions about cleaning,
 duplicates, test orders, time zones, city names or rows removed.
-If the tables cannot answer the question, reply: SELECT 'This data cannot answer that' AS note"""
+Users may misspell or use old city names: Bangalore, banglore or blr mean Bengaluru; Bombay means
+Mumbai; Gurgaon means Gurugram; hyd means Hyderabad.
+For a broad question (such as 'tell me about' a city), return a summary like this, changing the city:
+SELECT city, CASE WHEN hour < 4 THEN 'night' ELSE 'day' END AS period, count(*) AS orders,
+round(avg(gmv),2) AS aov, round(avg(margin),2) AS margin_per_order, round(100*avg(on_time::INT),2) AS on_time_pct
+FROM orders WHERE week >= 9 AND city = 'Bengaluru' GROUP BY city, period ORDER BY period
+For a broad question about the whole business, use the same query without the city filter and column.
+Only if the question is unrelated to this data, reply: SELECT 'This data cannot answer that' AS note"""
 
 @st.cache_resource
 def load():
@@ -75,6 +82,8 @@ def run_sql(sql):
     return con.execute(sql).fetch_df_chunk()
 
 st.title("Ask the data")
+st.write("Try: *Tell me about Bangalore* · *Which city loses the most per night order?* · "
+         "*How many duplicate rows were removed?*")
 st.caption("AI writes the query, so it can be wrong. Check the table and SQL with each answer. "
            "Do not type private information.")
 
@@ -91,6 +100,10 @@ if asked and question:
     try:
         sql = write_sql(question)
         result = run_sql(sql)
+        if list(result.columns) == ["note"]:
+            st.warning("I can only answer questions about Zippto's orders and data cleaning. "
+                       "Try one of the examples above.")
+            st.stop()
         try:
             st.success(explain(question, result))
             st.caption("This sentence is written by AI. The table below is the actual result.")

@@ -13,7 +13,11 @@ def load():
 df = load()
 # Users assigned to each experiment group, by home city (experiment_assignment.csv + customers.csv).
 ASSIGNED = {'Bengaluru': {'control': 7119, 'free_delivery': 7255}, 'Gurugram': {'control': 3798, 'free_delivery': 3729}, 'Hyderabad': {'control': 3731, 'free_delivery': 3727}, 'Mumbai': {'control': 6254, 'free_delivery': 6387}}
-st.title("Zippto Night Owl: do late-night orders make money?")
+st.markdown("""<div style="background:linear-gradient(120deg,#0F172A,#312E81);padding:1.6rem 1.8rem;
+border-radius:14px;margin-bottom:1rem"><div style="color:#FBBF24;font-weight:600">🌙 Zippto Night Owl</div>
+<div style="color:#FFFFFF;font-size:2rem;font-weight:700;line-height:1.25">Do late-night orders make money?</div>
+<div style="color:#C7D2FE">Delivered orders from 4 cities. Night means 12 AM to 4 AM.</div></div>""",
+            unsafe_allow_html=True)
 
 
 f = st.sidebar
@@ -84,7 +88,7 @@ def metrics(g):
 
 m = metrics(view)
 for col, (name, value) in zip(st.columns(4) + st.columns(3), m.items()):
-    col.metric(name, f"{value:,.2f}" if isinstance(value, float) else f"{value:,}")
+    col.metric(name, f"{value:,.2f}" if isinstance(value, float) else f"{value:,}", border=True)
 
 st.subheader("Weekly trend")
 pick = st.selectbox("Measure", list(m))

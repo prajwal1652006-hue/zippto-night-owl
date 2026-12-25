@@ -11,33 +11,10 @@ def load():
     return pd.read_parquet(Path(__file__).parent / "dashboard_data" / "orders.parquet")
 
 df = load()
+# Users assigned to each experiment group, by home city (experiment_assignment.csv + customers.csv).
+ASSIGNED = {'Bengaluru': {'control': 7119, 'free_delivery': 7255}, 'Gurugram': {'control': 3798, 'free_delivery': 3729}, 'Hyderabad': {'control': 3731, 'free_delivery': 3727}, 'Mumbai': {'control': 6254, 'free_delivery': 6387}}
 st.title("Zippto Night Owl: do late-night orders make money?")
 
-# Key findings: all cities, since launch (week 9). The sidebar filters do not change this section.
-ASSIGNED = {"control": 20902, "free_delivery": 21098}  # users per group, experiment_assignment.csv
-since = df[df.week >= 9]
-night = since[since.hour < 4]
-st.info(f"Since launch, a night order loses Rs {-night.margin.mean():,.2f} on average, "
-        f"while a day order earns Rs {since[since.hour >= 4].margin.mean():,.2f}.")
-
-left, right = st.columns(2)
-with left:
-    st.subheader("Night margin per order by city (Rs)")
-    st.bar_chart(night.groupby("city", observed=True).margin.mean().round(2), y_label="Rs per order")
-with right:
-    st.subheader("Night orders per user, by week")
-    weekly = night.groupby(["week", "group"], observed=True).size().rename("orders").reset_index()
-    weekly["per_user"] = weekly.orders / weekly.group.astype(str).map(ASSIGNED)
-    weekly["week"] = weekly.week - 8
-    # Altair charts do not zoom when the page is scrolled.
-    st.altair_chart(alt.Chart(weekly).mark_line(point=True).encode(
-        x=alt.X("week:O", title="Week since launch"),
-        y=alt.Y("per_user:Q", title="Orders per user"),
-        color=alt.Color("group:N", title="Group", legend=alt.Legend(orient="bottom")),
-        tooltip=["week", "group", alt.Tooltip("per_user:Q", format=".4f")]), width="stretch")
-    st.caption("The free-delivery lead shrinks and is gone by week 8.")
-
-st.header("Explore with filters")
 
 f = st.sidebar
 cities = f.multiselect("City", sorted(df.city.unique()), placeholder="All cities")
@@ -51,6 +28,49 @@ if cities:
     base = base[base.city.isin(cities)]
 if group != "All":
     base = base[base.group == group]
+# Key findings follow the city, week and group filters (the hour band applies further down).
+since = base[base.week >= 9]
+night, day = since[since.hour < 4], since[since.hour >= 4]
+if night.empty:
+    st.info("Night delivery started in week 9. Include week 9 or later to see night results.")
+else:
+    m, d = night.margin.mean(), day.margin.mean()
+    st.info(f"For your selection, a night order {'loses' if m < 0 else 'earns'} Rs {abs(m):,.2f} "
+            f"on average, while a day order earns Rs {d:,.2f}.")
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Do night orders make money?")
+        by_city = night.groupby("city", observed=True).margin.mean().round(2).rename("margin").reset_index()
+        by_city["city"] = by_city.city.astype(str)
+        st.altair_chart(alt.Chart(by_city).mark_bar().encode(
+            x=alt.X("city:N", title=None, axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("margin:Q", title="Rs per night order"),
+            color=alt.condition(alt.datum.margin < 0, alt.value("#DC2626"), alt.value("#16A34A")),
+            tooltip=["city", "margin"]), width="stretch")
+        st.caption("How to read: each bar is one city. Red, below zero, means money is lost "
+                   "on each night order. A longer bar means a bigger loss.")
+    with right:
+        st.subheader("Did free delivery bring more night orders?")
+        weekly = base[(base.week >= 9) & (base.hour < 4)] if group == "All" else df[
+            (df.hour < 4) & df.week.between(max(weeks[0], 9), weeks[1])
+            & df.city.isin(cities or list(ASSIGNED))]
+        weekly = weekly.groupby(["week", "group"], observed=True).size().rename("orders").reset_index()
+        users = [sum(ASSIGNED[c][g] for c in (cities or ASSIGNED)) for g in weekly.group.astype(str)]
+        weekly["per_user"] = weekly.orders / users
+        weekly["week"] = weekly.week - 8
+        weekly["Group"] = weekly.group.astype(str).map(
+            {"control": "Normal fee", "free_delivery": "Free delivery"})
+        st.altair_chart(alt.Chart(weekly).mark_line(point=True).encode(
+            x=alt.X("week:O", title="Week since launch", axis=alt.Axis(labelAngle=0)),
+            y=alt.Y("per_user:Q", title="Night orders per user"),
+            color=alt.Color("Group:N", legend=alt.Legend(orient="bottom"), scale=alt.Scale(
+                domain=["Normal fee", "Free delivery"], range=["#64748B", "#EA580C"])),
+            tooltip=["week", "Group", alt.Tooltip("per_user:Q", format=".4f")]), width="stretch")
+        st.caption("How to read: a gap between the lines is the extra ordering from free delivery. "
+                   "When the lines meet, free delivery no longer makes a difference. "
+                   "This chart always compares both groups.")
+
+st.header("Explore with filters")
 view = base[base.band.isin(bands)] if bands else base
 if view.empty:
     st.warning("No orders match these filters.")

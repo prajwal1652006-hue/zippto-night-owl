@@ -1,4 +1,4 @@
-﻿"""Ask a question in plain English: the AI writes SQL, DuckDB runs it on our data."""
+"""Ask a question in plain English: the AI writes SQL, DuckDB runs it on our data."""
 import json
 import os
 import time
@@ -18,15 +18,24 @@ launched in week 9, so 'since launch' means week >= 9), hour (0-23 IST; night me
 experiment_group ('control' or 'free_delivery'), gmv (Rs), refund (Rs refunded for this order),
 margin (Rs per order after rider, packaging and night store cost), on_time (boolean).
 Margin means per order: use avg(margin) unless a total is asked. AOV is avg(gmv). Net GMV is sum(gmv - refund). Use since launch unless asked otherwise.
-If the table cannot answer the question, reply: SELECT 'This data cannot answer that' AS note"""
+Table data_quality(step, row_count) records the cleaning: use it for questions about cleaning,
+duplicates, test orders, time zones, city names or rows removed.
+If the tables cannot answer the question, reply: SELECT 'This data cannot answer that' AS note"""
 
 @st.cache_resource
 def load():
     path = Path(__file__).parents[1] / "dashboard_data" / "orders.parquet"
     return pd.read_parquet(path).rename(columns={"group": "experiment_group"})
 
-def write_sql(question):
-    body = {"system_instruction": {"parts": [{"text": RULES}]},
+CLEANING = pd.DataFrame([
+    ("raw rows", 340249), ("UTC rows converted to IST", 102224), ("city spelling variants fixed", 102359),
+    ("duplicate rows removed", 3702), ("test rows removed", 900),
+    ("total rows removed (duplicates and test)", 4602), ("refund rows kept separately", 10005),
+    ("cancelled rows excluded", 8661), ("delivered orders after cleaning", 316981)],
+    columns=["step", "row_count"])
+
+def ask_ai(rules, question):
+    body = {"system_instruction": {"parts": [{"text": rules}]},
             "contents": [{"parts": [{"text": question}]}],
             "generationConfig": {"temperature": 0}}
     request = urllib.request.Request(
@@ -46,6 +55,15 @@ def write_sql(question):
     text = "".join(p.get("text", "") for p in parts)
     return text.replace("```sql", "").replace("```", "").strip()
 
+def write_sql(question):
+    return ask_ai(RULES, question)
+
+def explain(question, result):
+    rules = ("Answer the question in one or two simple sentences for a non-technical reader, "
+             "using only the result given. Money is in rupees. A negative margin is a loss. "
+             "If the result does not answer it, say so.")
+    return ask_ai(rules, f"Question: {question}\nResult:\n{result.head(20).to_csv(index=False)}")
+
 def run_sql(sql):
     # Safety: one SELECT only, and no access to files or the internet.
     statements = duckdb.extract_statements(sql)
@@ -53,10 +71,11 @@ def run_sql(sql):
         raise ValueError("Only a single SELECT query is allowed")
     con = duckdb.connect(config={"enable_external_access": False, "memory_limit": "150MB", "threads": 1})
     con.register("orders", load())
+    con.register("data_quality", CLEANING)
     return con.execute(sql).fetch_df_chunk()
 
 st.title("Ask the data")
-st.caption("AI writes the query, so it can be wrong. Check the SQL shown with each answer. "
+st.caption("AI writes the query, so it can be wrong. Check the table and SQL with each answer. "
            "Do not type private information.")
 
 with st.form("ask"):
@@ -71,8 +90,15 @@ if asked and question:
     sql = ""
     try:
         sql = write_sql(question)
-        st.dataframe(run_sql(sql), hide_index=True)
+        result = run_sql(sql)
+        try:
+            st.success(explain(question, result))
+            st.caption("This sentence is written by AI. The table below is the actual result.")
+        except Exception:
+            st.caption("A summary is not available right now. Here is the result.")
+        st.dataframe(result, hide_index=True)
     except Exception as error:
         st.error(f"Could not answer. Try rephrasing. ({type(error).__name__})")
     if sql:
-        st.code(sql, language="sql")
+        with st.expander("See the SQL query"):
+            st.code(sql, language="sql")

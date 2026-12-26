@@ -101,6 +101,8 @@ A second script using only Python's standard library, also written by Claude, re
 - Codex's script was not run when written. It missed five city spellings and the cancelled status, and its checks stopped both.
 - Claude pinned pyarrow 27.0.0, which conflicts with Streamlit 1.69.0. The Render build failed until it was changed to 26.0.1.
 
+**My role:** I ran each step of the pipeline, deployed the dashboard, tested the chat with known answers, reran the analysis from a fresh clone, and collected friends' feedback that led to design changes.
+
 ## Later additions
 
 **Dashboard:** a headline result, a chart of night margin by city, and a weekly chart comparing free delivery with control.
@@ -279,4 +281,5 @@ CREATE VIEW store_cost AS SELECT city, ((count_star() * 2300.0) * (SELECT (date_
 
 ## Bonus
 Day ordering and the 4-week forecast: [BONUS.md](BONUS.md)
+
 
